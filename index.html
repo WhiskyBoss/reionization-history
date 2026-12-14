@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>再電離歷史 Reionization History</title>
+<style>
+:root{--bg:#0b1020;--card:#141b31;--card2:#1a2340;--ink:#e8ecf8;--mut:#9aa7c7;--acc:#8fe388;--acc2:#6fd3e7;--line:#2a3560}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 85% -10%,#12352b 0,var(--bg) 55%);color:var(--ink);font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.55}
+header{padding:28px 18px 6px;max-width:1060px;margin:auto}
+h1{margin:0;font-size:clamp(24px,5vw,38px)}
+h1 .en{display:block;font-size:clamp(13px,2.6vw,17px);color:var(--acc);font-weight:600;letter-spacing:.14em;text-transform:uppercase;margin-top:4px}
+.sub{color:var(--mut);max-width:780px;margin:10px 0 0}
+main{max-width:1060px;margin:auto;padding:16px 18px 8px;display:grid;gap:16px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.grid{display:grid;gap:16px}
+@media(min-width:860px){.grid{grid-template-columns:330px 1fr}}
+label{display:block;font-size:14px;color:var(--mut);margin:13px 0 4px}
+label b{color:var(--ink);float:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{background:#0e1530;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+button:hover{border-color:var(--acc);color:var(--acc)}
+canvas{width:100%;height:auto;display:block;background:#0a0f22;border:1px solid var(--line);border-radius:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
+.stat{background:#0e1530;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat .k{font-size:12px;color:var(--mut)}
+.stat .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.note{color:var(--mut);font-size:13.5px}
+.eq{font-family:Georgia,"Times New Roman",serif;font-style:italic;background:#0e1530;border:1px solid var(--line);border-radius:10px;padding:10px 14px;overflow-x:auto;white-space:nowrap}
+footer{max-width:1060px;margin:auto;padding:10px 18px 34px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>再電離歷史<span class="en">Reionization History &amp; Thomson τ</span></h1>
+<p class="sub">第一批恆星與星系的光子逐步電離星系際介質。以光子預算 ODE 追蹤電離分率 x<sub>HII</sub>(z)：來源項來自塌縮分率增長，匯（sink）項來自複合反應；再積分出湯姆森光深 τ 與玩具 21 公分訊號。</p>
+</header>
+<main>
+<div class="grid">
+<section class="card" aria-label="控制面板">
+<h2 style="margin-top:0">光子預算參數（示意模型）</h2>
+<label for="zeta">電離效率 ζ（每重子光子數因子）<b id="zetaVal"></b></label>
+<input type="range" id="zeta" min="3" max="60" step="1" value="15">
+<label for="clump">複合團塊因子 C<b id="clumpVal"></b></label>
+<input type="range" id="clump" min="1" max="10" step="0.5" value="3">
+<label for="sig0">最小暈質量尺度 σ₀（越大＝暈越小）<b id="sig0Val"></b></label>
+<input type="range" id="sig0" min="3.5" max="9" step="0.1" value="5.5">
+<label for="zheat">21cm 加熱完成紅移 z<sub>heat</sub>（示意）<b id="zheatVal"></b></label>
+<input type="range" id="zheat" min="8" max="25" step="0.5" value="14">
+<div class="btns">
+<button data-preset="fiducial">標準預設</button>
+<button data-preset="early">早期再電離</button>
+<button data-preset="late">晚期再電離</button>
+</div>
+<p class="note">塌縮分率以 Press–Schechter 近似 f<sub>coll</sub>=erfc[δ<sub>c</sub>/(√2 σ₀ D(z))]（教學模型）；複合率採 α<sub>B</sub>=2.6×10⁻¹³ cm³/s（T=10⁴ K）。x<sub>HII</sub> 飽和於 1（多餘光子維持電離）。</p>
+</section>
+<section class="card" aria-label="電離歷史圖">
+<h2 style="margin-top:0">電離分率 x<sub>HII</sub>(z) 與中性分率</h2>
+<canvas id="hist" width="720" height="420"></canvas>
+<div class="stats" id="stats"></div>
+</section>
+</div>
+<section class="card" aria-label="21公分訊號">
+<h2 style="margin-top:0">玩具 21 公分全天訊號 δT<sub>b</sub>(ν)（示意）</h2>
+<canvas id="cm21" width="1000" height="340"></canvas>
+<p class="note">δT<sub>b</sub> ≈ 27 x<sub>HI</sub> √[(1+z)/10] (1 − T<sub>γ</sub>/T<sub>S</sub>) mK，ν=1420/(1+z) MHz。自旋溫度以 tanh 函數在 z<sub>heat</sub> 附近由吸收轉為發射（示意模型，未含 Lyα 耦合與 X 射線加熱細節）。再電離完成後 x<sub>HI</sub>→0，訊號消失。觀測參考：τ≈0.054、再電離中點 z≈7–8。</p>
+<div class="eq">dx<sub>HII</sub>/dt = ζ df<sub>coll</sub>/dt − C α<sub>B</sub> n<sub>H</sub>(z) x<sub>HII</sub>²，　τ = ∫ x<sub>e</sub> n<sub>H</sub> σ<sub>T</sub> c dt</div>
+</section>
+</main>
+<footer>
+<p>免責聲明：本頁為非營利教育用途之示意模型／教學模型，參數與 21 公分訊號均為簡化近似，不代表真實觀測或研究結論；τ 與 z 中點僅供概念對照。</p>
+</footer>
+<script>
+"use strict";
+/* ---------- 物理核心（示意模型） ---------- */
+var OM=0.315, OL=0.685, H0_GYR=0.06893;      /* H0=67.4 km/s/Mpc → /Gyr */
+var ALPHA_B=2.6e-13, NH0=1.88e-7, SIGMA_T=6.652e-25, C_CMS=2.998e10;
+var SEC_PER_GYR=3.15576e16;
+function Ez(z){ var u=1+z; return Math.sqrt(OM*u*u*u+OL); }
+function growthD(z){ /* Carroll–Press–Turner 近似，D(0)=1 */
+  function g(zz){
+    var e2=Ez(zz)*Ez(zz), om=OM*Math.pow(1+zz,3)/e2, ol=OL/e2;
+    return 2.5*om/(Math.pow(om,4/7)-ol+(1+om/2)*(1+ol/70));
+  }
+  return g(z)/((1+z)*g(0));
+}
+function erf(x){ /* Abramowitz–Stegun 7.1.26，|誤差|<1.5e-7 */
+  var s=x<0?-1:1; x=Math.abs(x);
+  var t=1/(1+0.3275911*x);
+  var y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);
+  return s*y;
+}
+function erfc(x){ return 1-erf(x); }
+function fColl(z,sig0){ return erfc(1.686/(Math.sqrt(2)*sig0*growthD(z))); }
+function simulate(zeta,clump,sig0,zHeat){
+  var z=30,x=0,h=-0.02,hist=[];
+  /* f_coll 查表（z=3.9..30.1，步長 0.01）加速 ODE */
+  var fcTab=[],zi;
+  for(zi=0;zi<=2620;zi++) fcTab.push(fColl(3.9+zi*0.01,sig0));
+  function fcAt(zz){
+    var idx=Math.max(0,Math.min(2619,Math.floor((zz-3.9)/0.01))),t=(zz-3.9)/0.01-idx;
+    return fcTab[idx]*(1-t)+fcTab[idx+1]*t;
+  }
+  function dxdz(z,x){
+    var dz=0.01, dfdz=(fcAt(z+dz)-fcAt(z-dz))/(2*dz);
+    var H=H0_GYR*Ez(z);                                   /* /Gyr */
+    var dfdt=dfdz*(-(1+z)*H);                             /* /Gyr */
+    var rec=clump*ALPHA_B*NH0*Math.pow(1+z,3)*SEC_PER_GYR*x*x;
+    return (zeta*dfdt-rec)*(-1/((1+z)*H));
+  }
+  while(z>4){
+    hist.push({z:z,x:x});
+    var k1=dxdz(z,x),k2=dxdz(z+h/2,x+h/2*k1),k3=dxdz(z+h/2,x+h/2*k2),k4=dxdz(z+h,x+h*k3);
+    x+=h/6*(k1+2*k2+2*k3+k4);
+    x=Math.max(0,Math.min(1,x));
+    z+=h;
+  }
+  hist.push({z:z,x:x});
+  function xAt(zz){
+    if(zz<=4) return hist[hist.length-1].x;
+    if(zz>=30) return 0;
+    var lo=0,hi=hist.length-1;
+    while(hi-lo>1){var m=(lo+hi)>>1; if(hist[m].z>=zz)lo=m; else hi=m;}
+    var t=(hist[lo].z-zz)/(hist[lo].z-hist[hi].z);
+    return hist[lo].x*(1-t)+hist[hi].x*t;
+  }
+  /* 湯姆森光深 τ：z=0..30，x_e≈1.08 x_HII（He 單電離，示意） */
+  var tau=0,dz=0.02,zz,zm,xe,Hs;
+  for(zz=0;zz<30;zz+=dz){
+    zm=zz+dz/2; xe=1.08*xAt(zm);
+    Hs=H0_GYR*Ez(zm)/SEC_PER_GYR;                          /* /s */
+    tau+=xe*NH0*Math.pow(1+zm,3)*SIGMA_T*C_CMS/((1+zm)*Hs)*dz;
+  }
+  var zMid=null,zEnd=null,i;
+  for(i=0;i<hist.length;i++){
+    if(zMid===null&&hist[i].x>=0.5)zMid=hist[i].z;
+    if(zEnd===null&&hist[i].x>=0.99)zEnd=hist[i].z;
+  }
+  /* 玩具 21cm：加熱因子 tanh，T_S 由冷轉熱（示意） */
+  var cm21=[];
+  for(zz=30;zz>=4;zz-=0.1){
+    var xHI=1-xAt(zz);
+    var heat=Math.tanh((zHeat-zz)/2.5);                    /* -1 冷吸收 → +1 熱發射 */
+    var dTb=27*xHI*Math.sqrt((1+zz)/10)*heat;
+    cm21.push({z:zz,nu:1420.4/(1+zz),dTb:dTb});
+  }
+  return {hist:hist,xAt:xAt,tau:tau,zMid:zMid,zEnd:zEnd,cm21:cm21};
+}
+/* ---------- UI ---------- */
+var state={zeta:15,clump:3,sig0:5.5,zHeat:14,result:null};
+function $(id){return document.getElementById(id);}
+function axes(ctx,W,H,pad,x0,x1,y0,y1,xticks,yticks,xlabel,ylabel){
+  ctx.strokeStyle="#2a3560";ctx.fillStyle="#9aa7c7";ctx.font="12px system-ui";ctx.lineWidth=1;
+  function X(x){return pad.l+(x-x0)/(x1-x0)*(W-pad.l-pad.r);}
+  function Y(y){return H-pad.b-(y-y0)/(y1-y0)*(H-pad.t-pad.b);}
+  xticks.forEach(function(t){ctx.beginPath();ctx.moveTo(X(t),pad.t);ctx.lineTo(X(t),H-pad.b);ctx.stroke();
+    ctx.fillText(String(t),X(t)-8,H-pad.b+18);});
+  yticks.forEach(function(t){ctx.beginPath();ctx.moveTo(pad.l,Y(t));ctx.lineTo(W-pad.r,Y(t));ctx.stroke();
+    ctx.fillText(String(t),pad.l-30,Y(t)+4);});
+  ctx.fillText(xlabel,W/2-24,H-6);
+  ctx.save();ctx.translate(15,H/2);ctx.rotate(-Math.PI/2);ctx.fillText(ylabel,-26,0);ctx.restore();
+  return {X:X,Y:Y};
+}
+function drawHist(){
+  var cv=$("hist"); if(!cv||!cv.getContext)return;
+  var ctx=cv.getContext("2d"); if(!ctx)return;
+  var W=cv.width,H=cv.height,pad={l:52,r:16,t:16,b:44},r=state.result;
+  ctx.clearRect(0,0,W,H);
+  var a=axes(ctx,W,H,pad,20,4,0,1,[20,16,12,8,4],[0,0.25,0.5,0.75,1],"紅移 z（時間 →）","分率");
+  function line(get,color){
+    ctx.strokeStyle=color;ctx.lineWidth=2.6;ctx.beginPath();var started=false;
+    r.hist.forEach(function(p){
+      if(p.z>20)return;
+      var px=a.X(p.z),py=a.Y(get(p));
+      started?ctx.lineTo(px,py):ctx.moveTo(px,py);started=true;
+    });
+    ctx.stroke();
+  }
+  line(function(p){return p.x;},"#8fe388");
+  line(function(p){return 1-p.x;},"#6fd3e7");
+  ctx.font="13px system-ui";
+  ctx.fillStyle="#8fe388";ctx.fillText("— x_HII 電離分率",W-190,34);
+  ctx.fillStyle="#6fd3e7";ctx.fillText("— x_HI 中性分率",W-190,54);
+  if(r.zMid!==null&&r.zMid<=20){
+    ctx.strokeStyle="rgba(255,255,255,0.55)";ctx.setLineDash([5,5]);ctx.beginPath();
+    ctx.moveTo(a.X(r.zMid),pad.t);ctx.lineTo(a.X(r.zMid),H-pad.b);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="#e8ecf8";ctx.fillText("z 中點="+r.zMid.toFixed(1),a.X(r.zMid)+6,H-pad.b-10);
+  }
+}
+function draw21(){
+  var cv=$("cm21"); if(!cv||!cv.getContext)return;
+  var ctx=cv.getContext("2d"); if(!ctx)return;
+  var W=cv.width,H=cv.height,pad={l:56,r:16,t:16,b:44},r=state.result;
+  ctx.clearRect(0,0,W,H);
+  var ymax=10;
+  r.cm21.forEach(function(p){ymax=Math.max(ymax,Math.abs(p.dTb)*1.15);});
+  var a=axes(ctx,W,H,pad,45,285,-ymax,ymax,[50,100,150,200,250],
+    [-ymax,0,ymax].map(function(v){return v.toFixed(0);}),"觀測頻率 ν (MHz)","δT_b (mK)");
+  ctx.strokeStyle="#9aa7c7";ctx.lineWidth=1.2;ctx.beginPath();
+  ctx.moveTo(a.X(45),a.Y(0));ctx.lineTo(a.X(285),a.Y(0));ctx.stroke();
+  ctx.strokeStyle="#8fe388";ctx.lineWidth=2.6;ctx.beginPath();
+  r.cm21.forEach(function(p,i){
+    var px=a.X(p.nu),py=a.Y(p.dTb);
+    i?ctx.lineTo(px,py):ctx.moveTo(px,py);
+  });
+  ctx.stroke();
+  ctx.fillStyle="#9aa7c7";ctx.font="13px system-ui";
+  ctx.fillText("吸收槽（冷氣體）→ 發射 → 再電離後消失",pad.l+10,34);
+}
+function render(){
+  state.result=simulate(state.zeta,state.clump,state.sig0,state.zHeat);
+  var r=state.result;
+  $("zetaVal").textContent=state.zeta;
+  $("clumpVal").textContent=state.clump.toFixed(1);
+  $("sig0Val").textContent=state.sig0.toFixed(1);
+  $("zheatVal").textContent=state.zHeat.toFixed(1);
+  var cards=[
+    ["湯姆森光深 τ",r.tau.toFixed(3)],
+    ["再電離中點 z",r.zMid===null?"未達":r.zMid.toFixed(2)],
+    ["完成（x≥0.99）z",r.zEnd===null?"未達":r.zEnd.toFixed(2)],
+    ["x_HII(z=8)",r.xAt(8).toFixed(2)],
+    ["x_HII(z=6)",r.xAt(6).toFixed(2)]
+  ];
+  $("stats").innerHTML=cards.map(function(c){
+    return '<div class="stat"><div class="k">'+c[0]+'</div><div class="v">'+c[1]+'</div></div>';
+  }).join("");
+  drawHist(); draw21();
+}
+function bind(){
+  [["zeta","zeta"],["clump","clump"],["sig0","sig0"],["zheat","zHeat"]].forEach(function(p){
+    $(p[0]).addEventListener("input",function(e){state[p[1]]=parseFloat(e.target.value);render();});
+  });
+  var presets={fiducial:{zeta:15,clump:3,sig0:5.5,zHeat:14},
+               early:{zeta:35,clump:2,sig0:7,zHeat:18},
+               late:{zeta:8,clump:5,sig0:4.5,zHeat:11}};
+  Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"),function(btn){
+    btn.addEventListener("click",function(){
+      var p=presets[btn.getAttribute("data-preset")];
+      state.zeta=p.zeta;state.clump=p.clump;state.sig0=p.sig0;state.zHeat=p.zHeat;
+      $("zeta").value=p.zeta;$("clump").value=p.clump;$("sig0").value=p.sig0;$("zheat").value=p.zHeat;
+      render();
+    });
+  });
+}
+window.__app={Ez:Ez,growthD:growthD,erf:erf,erfc:erfc,fColl:fColl,simulate:simulate,
+  state:state,render:render};
+bind(); render();
+</script>
+</body>
+</html>
